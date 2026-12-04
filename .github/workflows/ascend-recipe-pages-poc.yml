@@ -1,0 +1,60 @@
+name: Ascend Recipe Pages POC
+
+on:
+  push:
+    branches: [demo/recipe-pages-snapshot]
+    paths:
+      - ".github/workflows/ascend-recipe-pages-poc.yml"
+      - "scripts/render-ascend-pages-poc.mjs"
+      - "scripts/templates/ascend-pages-poc.html"
+      - "sources.lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ascend-recipe-pages-poc
+  cancel-in-progress: true
+
+jobs:
+  render:
+    if: github.repository == 'vllm-ascend/recipes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce3e0 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Render the locked Recipe snapshot
+        run: |
+          node scripts/sync-sources.mjs
+          node scripts/assemble-content.mjs --strict
+          node scripts/render-ascend-pages-poc.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ascend-recipe-static-preview
+          path: dist/recipe-pages-poc/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/recipe-pages-poc
+
+  deploy:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy snapshot demo
+        id: deployment
+        uses: actions/deploy-pages@v4
