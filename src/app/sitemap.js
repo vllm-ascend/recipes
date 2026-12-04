@@ -1,6 +1,8 @@
 import { getAllRecipes } from "@/lib/recipes";
 import { siteUrl } from "@/lib/site-url";
 
+export const dynamic = "force-static";
+
 export default function sitemap() {
   const recipes = getAllRecipes();
 

@@ -1,3 +1,5 @@
+import { sitePath } from "./site-path.js";
+
 /**
  * Provider metadata keyed by HuggingFace org.
  *
@@ -64,7 +66,8 @@ export const PROVIDERS = {
 };
 
 export function getProviderLogo(hfOrg) {
-  return PROVIDERS[hfOrg]?.logo || null;
+  const logo = PROVIDERS[hfOrg]?.logo;
+  return logo ? sitePath(logo) : null;
 }
 
 // Monochrome logos disappear on one theme's background: OpenAI's pure-black

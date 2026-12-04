@@ -75,4 +75,13 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// GitHub Pages hosts the exported files under the fork's repository path.
+export default process.env.RECIPES_STATIC_EXPORT === "1"
+  ? {
+      output: "export",
+      trailingSlash: true,
+      basePath: process.env.NEXT_PUBLIC_RECIPES_BASE_PATH || "",
+      images: nextConfig.images,
+      env: { ...nextConfig.env, NEXT_PUBLIC_RECIPES_STATIC: "1" },
+    }
+  : nextConfig;

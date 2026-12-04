@@ -5,28 +5,30 @@
 // mark since no SageMaker-specific brand glyph exists; the wordmark color is
 // theme-swapped because the original navy ink vanishes on dark backgrounds.
 
+import { sitePath } from "@/lib/site-path";
+
 export function HuggingFaceIcon({ className = "" }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/platform-logos/huggingface.svg" alt="" aria-hidden="true" className={className} />;
+  return <img src={sitePath("/platform-logos/huggingface.svg")} alt="" aria-hidden="true" className={className} />;
 }
 
 export function ModelScopeIcon({ className = "" }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/platform-logos/modelscope.svg" alt="" aria-hidden="true" className={className} />;
+  return <img src={sitePath("/platform-logos/modelscope.svg")} alt="" aria-hidden="true" className={className} />;
 }
 
 function ModalIcon({ className = "" }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/platform-logos/modal.svg" alt="Modal" className={className} />;
+  return <img src={sitePath("/platform-logos/modal.svg")} alt="Modal" className={className} />;
 }
 
 function SageMakerIcon({ className = "" }) {
   return (
     <span className={`inline-block ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/platform-logos/sagemaker.svg" alt="AWS SageMaker" className="w-full h-full block dark:hidden" />
+      <img src={sitePath("/platform-logos/sagemaker.svg")} alt="AWS SageMaker" className="w-full h-full block dark:hidden" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/platform-logos/sagemaker-dark.svg" alt="AWS SageMaker" className="w-full h-full hidden dark:block" />
+      <img src={sitePath("/platform-logos/sagemaker-dark.svg")} alt="AWS SageMaker" className="w-full h-full hidden dark:block" />
     </span>
   );
 }

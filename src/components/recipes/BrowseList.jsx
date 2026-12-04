@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { replaceQuery } from "@/lib/url-state";
 import { Layers, Cpu, X, ArrowDownUp, SlidersHorizontal, ChevronDown } from "lucide-react";
 import { getProviderLogo, getProviderLogoClass, getProviderDisplayName } from "@/lib/providers";
+import { sitePath } from "@/lib/site-path";
 import { searchRecipes } from "@/lib/search";
 import { primaryRecipeTask } from "@/lib/recipe-utils";
 import { TASK_ICON, kindLabel } from "@/components/recipes/task-icons";
@@ -446,7 +447,7 @@ export function BrowseList({ recipes, hardwareOptions }) {
                 <span className="inline-flex items-center gap-2 w-28 shrink-0">
                   {brand.logo && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={brand.logo} alt="" width={20} height={20} loading="lazy" decoding="async" className="rounded shrink-0" aria-hidden />
+                    <img src={sitePath(brand.logo)} alt="" width={20} height={20} loading="lazy" decoding="async" className="rounded shrink-0" aria-hidden />
                   )}
                   <span className="text-[12px] font-semibold uppercase tracking-wider text-foreground/80">
                     {brand.name}

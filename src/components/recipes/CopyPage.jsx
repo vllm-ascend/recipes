@@ -11,10 +11,12 @@ import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { Bot, Braces, Check, ChevronDown, Copy, ExternalLink, FileText } from "lucide-react";
 import { useSelection } from "@/lib/selection-store";
+import { sitePath } from "@/lib/site-path";
+import Link from "next/link";
 
 const COPIED_MS = 2000;
 
-export function CopyPage({ hfId, labels }) {
+export function CopyPage({ hfId, labels, staticInputs }) {
   const sel = useSelection(hfId);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState(null); // null | "copied" | "failed"
@@ -23,8 +25,41 @@ export function CopyPage({ hfId, labels }) {
 
   // Before the builder mounts (or without JS) the recipe default renders.
   const query = sel?.query ? `?${sel.query}` : "";
-  const mdPath = `/${hfId}.md${query}`;
-  const jsonPath = `/${hfId}.json${query}`;
+  const mdPath = sitePath(`/${hfId}.md${query}`);
+  const jsonPath = sitePath(`/${hfId}.json${query}`);
+
+  async function renderLocal(format) {
+    const { recipe, strategies, taxonomy } = staticInputs;
+    const [{ resolveSelection }, { selectionMarkdown, selectionUrls }] = await Promise.all([
+      import("@/lib/recipe-render"),
+      import("@/lib/recipe-markdown"),
+    ]);
+    const params = new URLSearchParams(sel?.query || "");
+    const resolved = resolveSelection(recipe, params, strategies, taxonomy);
+    const staticSiteUrl = window.location.origin + sitePath("");
+    const urls = selectionUrls(staticSiteUrl, hfId, params, resolved.selection.hardware);
+    return format === "json"
+      ? JSON.stringify({ hf_id: hfId, ...resolved.rendering, selection: resolved.selection }, null, 2)
+      : selectionMarkdown(recipe, resolved, { strategies, taxonomy, urls, staticSiteUrl });
+  }
+
+  async function viewLocal(event, format) {
+    if (!staticInputs) return;
+    event.preventDefault();
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) return;
+    tab.opener = null;
+    try {
+      const text = await renderLocal(format);
+      const type = format === "json" ? "application/json" : "text/plain";
+      const url = URL.createObjectURL(new Blob([text], { type }));
+      tab.location.replace(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      tab.close();
+      setStatus("failed");
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -46,7 +81,7 @@ export function CopyPage({ hfId, labels }) {
 
   async function copyPage() {
     track("copy_page", { action: "copy", hfId });
-    const text = fetch(mdPath).then((r) => {
+    const text = staticInputs ? renderLocal("md") : fetch(mdPath).then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.text();
     });
@@ -77,15 +112,21 @@ export function CopyPage({ hfId, labels }) {
   async function copyPrompt() {
     track("copy_page", { action: "copy_prompt", hfId });
     // The URL sits on its own line, so no punctuation is read as part of it.
+    const heading = `Deploy ${hfId} with vLLM on this machine, following this recipe${summary ? ` (rendered for ${summary})` : ""}:`;
     const prompt = [
-      `Deploy ${hfId} with vLLM on this machine, following this recipe${summary ? ` (rendered for ${summary})` : ""}:`,
+      heading,
       `${window.location.origin}${mdPath}`,
       "",
       "Fetch it, check that the GPUs here match that configuration, then run the commands under \"Install\" and \"Serve\". "
         + "If the hardware differs, change the URL's query string (the recipe lists the options under \"Other configurations\") and fetch it again.",
     ].join("\n");
     try {
-      await navigator.clipboard.writeText(prompt);
+      if (staticInputs && typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        const text = renderLocal("md").then((md) => new Blob([heading, "\n\n", md], { type: "text/plain" }));
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+      } else {
+        await navigator.clipboard.writeText(staticInputs ? heading + "\n\n" + await renderLocal("md") : prompt);
+      }
       setPromptCopied(true);
       setTimeout(() => { setPromptCopied(false); setOpen(false); }, 1200);
     } catch {
@@ -128,12 +169,12 @@ export function CopyPage({ hfId, labels }) {
             </div>
           )}
           <a role="menuitem" href={mdPath} target="_blank" rel="noopener" className={item}
-            onClick={() => { track("copy_page", { action: "view_markdown", hfId }); setOpen(false); }}>
+            onClick={(event) => { track("copy_page", { action: "view_markdown", hfId }); viewLocal(event, "md"); setOpen(false); }}>
             <FileText size={14} className="text-muted-foreground" /> View as Markdown
             <ExternalLink size={11} className="ml-auto opacity-50" />
           </a>
           <a role="menuitem" href={jsonPath} target="_blank" rel="noopener" className={item}
-            onClick={() => { track("copy_page", { action: "view_json", hfId }); setOpen(false); }}>
+            onClick={(event) => { track("copy_page", { action: "view_json", hfId }); viewLocal(event, "json"); setOpen(false); }}>
             <Braces size={14} className="text-muted-foreground" /> View as JSON
             <ExternalLink size={11} className="ml-auto opacity-50" />
           </a>
@@ -142,9 +183,9 @@ export function CopyPage({ hfId, labels }) {
             {promptCopied ? <Check size={14} className="text-green-600 dark:text-green-400" /> : <Bot size={14} className="text-muted-foreground" />}
             {promptCopied ? "Prompt copied" : "Copy prompt for agents"}
           </button>
-          <a role="menuitem" href="/api" className="mt-1 block border-t border-border px-3 pt-2 pb-1.5 text-xs text-muted-foreground hover:text-foreground">
+          <Link role="menuitem" href="/api" className="mt-1 block border-t border-border px-3 pt-2 pb-1.5 text-xs text-muted-foreground hover:text-foreground">
             API docs →
-          </a>
+          </Link>
         </div>
       )}
     </div>

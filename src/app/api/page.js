@@ -1,6 +1,7 @@
 import Markdown from "react-markdown";
 import { getRecipeByHfId, getAllRecipes } from "@/lib/recipes";
 import { siteUrl } from "@/lib/site-url";
+import { isStaticRecipeSite } from "@/lib/site-path";
 import { guideRehypePluginsFor, guideRemarkPlugins } from "@/lib/guide-markdown";
 
 export const metadata = {
@@ -17,7 +18,10 @@ function apiMarkdown(example) {
   return `
 Every recipe on this site is also available to scripts and AI agents — no key, the same data the pages render.
 
-## Any page, as Markdown or JSON
+${isStaticRecipeSite ? `## Snapshot exports
+
+The model page's **Copy page** menu renders the current selection in your browser. For CI and other HTTP clients, use the static model, hardware, strategy, and preset files below. A bare model Markdown file contains the default rendering.
+` : `## Any page, as Markdown or JSON
 
 Take a recipe page URL, configured in the builder however you like, and add \`.md\` or \`.json\`. The query string carries the configuration, so the response is the command for exactly what the page shows:
 
@@ -74,6 +78,7 @@ Run both role commands on \`$PD_WORKER_HOST\`. Each role's \`devices\` array lis
 its local devices, and each role has one entry in \`node_commands[]\` at rank zero.
 A dedicated role can also publish a \`devices\` array when its preset selects
 specific devices. The IDs apply in order on every node in that role's pool.
+`}
 
 ## Static files
 

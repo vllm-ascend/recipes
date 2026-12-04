@@ -4,10 +4,12 @@ site/
 .idea
 .next/
 out/
+/dist/recipe-pages-poc/
 node_modules/
 
 # Generated at pnpm build time (JSON API + provider logos)
 public/models.json
+public/*/*.md
 public/strategies.json
 public/taxonomy.json
 public/platforms.json

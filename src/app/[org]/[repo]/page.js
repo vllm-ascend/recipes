@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAllRecipes, getAllRoutablePairs, findVariantRedirect, getRecipeByHfId } from "@/lib/recipes";
 import { omniOutputs, recipeHref, toBuilderRecipe } from "@/lib/recipe-utils";
 import { siteUrl } from "@/lib/site-url";
+import { isStaticRecipeSite, sitePath } from "@/lib/site-path";
 import { loadStrategies } from "@/lib/strategies";
 import { loadTaxonomy } from "@/lib/taxonomy";
 import { resolveRecipePlatforms } from "@/lib/platforms";
@@ -72,7 +73,7 @@ export async function generateMetadata({ params }) {
   // the recipe's own description, then fall back to the templated form.
   const templateDescription = `Recommended vllm serve command, hardware matrix, and flag explanations for serving ${recipe.hf_id} with vLLM${hwList ? ` on ${hwList}` : ""}.`;
   const description = meta.description || templateDescription;
-  const ogUrl = `/og?title=${encodeURIComponent(title)}&meta=${encodeURIComponent(
+  const ogUrl = isStaticRecipeSite ? sitePath("/vLLM-Full-Logo.png") : `/og?title=${encodeURIComponent(title)}&meta=${encodeURIComponent(
     metaLine
   )}&version=${encodeURIComponent(versionStr)}&path=${encodeURIComponent(`/${org}/${repo}`)}`;
   return {
@@ -96,8 +97,8 @@ export async function generateMetadata({ params }) {
       // Agent-readable forms: the selected configuration as Markdown (same
       // query string as the page), and the static JSON API.
       types: {
-        "text/markdown": `/${recipe.hf_id}.md`,
-        "application/json": `/${recipe.hf_id}.json`,
+        "text/markdown": sitePath(`/${recipe.hf_id}.md`),
+        "application/json": sitePath(`/${recipe.hf_id}.json`),
       },
     },
   };
@@ -137,7 +138,7 @@ export default async function RecipePage({ params, searchParams }) {
     notFound();
   }
   if (org !== recipe.hf_org || repo !== recipe.hf_repo) {
-    const qs = new URLSearchParams(await searchParams).toString();
+    const qs = isStaticRecipeSite ? "" : new URLSearchParams(await searchParams).toString();
     redirect(`/${recipe.hf_org}/${recipe.hf_repo}${qs ? `?${qs}` : ""}`);
   }
 
@@ -258,7 +259,8 @@ export default async function RecipePage({ params, searchParams }) {
               </a>
             </div>
           </div>
-          <CopyPage hfId={recipe.hf_id} labels={copyPageLabels} />
+          <CopyPage hfId={recipe.hf_id} labels={copyPageLabels}
+            staticInputs={isStaticRecipeSite ? { recipe, strategies, taxonomy } : null} />
         </div>
 
         {/* Tags — single row, no duplication */}

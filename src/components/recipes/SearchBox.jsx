@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { Search, ArrowRight, Building2, SlidersHorizontal } from "lucide-react";
 import { compareRecipesByDateAdded, recipeHref } from "@/lib/recipe-utils";
 import { getProviderLogo, getProviderLogoClass, getProviderDisplayName, PROVIDERS } from "@/lib/providers";
+import { sitePath } from "@/lib/site-path";
 import { searchRecipes, searchProviders } from "@/lib/search";
 
 // The index is fetched once per page load, the first time the box is hovered,
 // focused or opened with ⌘K, and shared by every mount.
 let indexPromise = null;
 function loadSearchIndex() {
-  indexPromise ??= fetch("/search-index.json")
+  indexPromise ??= fetch(sitePath("/search-index.json"))
     .then((res) => {
       if (!res.ok) throw new Error(`search index: HTTP ${res.status}`);
       return res.json();

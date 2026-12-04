@@ -205,11 +205,11 @@ function demoteHeadings(md) {
 // Page-only anchors are dead links here: `#preset-<key>` (another preset's
 // card) points to that preset's Markdown, `#issue-<slug>` to the page. Other
 // anchors name headings this document carries too.
-function pageLinks(md, recipe, origin) {
+function pageLinks(md, recipe, origin, staticSite = false) {
   return md.replace(/\]\(#((preset|issue)-[^)\s]+)\)/g, (_, id, kind) => {
     const key = kind === "preset" ? id.slice(7) : null;
     return recipe.presets?.[key]
-      ? `](${origin}/${recipe.hf_id}.md?${presetQuery(key, recipe.presets[key])})`
+      ? `](${origin}/${recipe.hf_id}${staticSite ? "/" : ".md"}?${presetQuery(key, recipe.presets[key])})`
       : `](${origin}/${recipe.hf_id}#${id})`;
   });
 }
@@ -269,7 +269,7 @@ function pdOptions(recipe, resolved, strategies) {
   ];
 }
 
-function presetSection(recipe, rendering, strategies, origin) {
+function presetSection(recipe, rendering, strategies, origin, staticSite) {
   const key = rendering?.preset;
   const p = key && recipe.presets?.[key];
   if (!p) return [];
@@ -307,15 +307,15 @@ function presetSection(recipe, rendering, strategies, origin) {
     }
     out.push("");
   }
-  if (p.runbook?.trim()) out.push("### Runbook", "", pageLinks(demoteHeadings(demoteHeadings(p.runbook.trim())), recipe, origin), "");
+  if (p.runbook?.trim()) out.push("### Runbook", "", pageLinks(demoteHeadings(demoteHeadings(p.runbook.trim())), recipe, origin, staticSite), "");
   return out;
 }
 
 // resolved: resolveSelection's result; urls: { page, md, json } (absolute).
-export function selectionMarkdown(recipe, resolved, { strategies, taxonomy, urls }) {
+export function selectionMarkdown(recipe, resolved, { strategies, taxonomy, urls, staticSiteUrl }) {
   const { rendering, options, selection } = resolved;
   const hardwareProfiles = taxonomy.hardware_profiles || {};
-  const origin = new URL(urls.page).origin;
+  const origin = staticSiteUrl || new URL(urls.page).origin;
   const defaultFeatures = defaultFeaturesFor(recipe, selection.hardware, selection.variant);
   const lines = [
     `# ${recipe.hf_id} — vLLM serving recipe`,
@@ -329,13 +329,15 @@ export function selectionMarkdown(recipe, resolved, { strategies, taxonomy, urls
       "",
     ] : []),
     `- Interactive page: ${urls.page}`,
-    `- This configuration as JSON: ${urls.json}`,
+    staticSiteUrl ? `- Recipe data: ${origin}/${recipe.hf_id}.json` : `- This configuration as JSON: ${urls.json}`,
     "",
     "The commands below were rendered for exactly this configuration and take precedence over any example in the guide.",
     "",
     "## Other configurations",
     "",
-    `Change the query string (the same parameters as the page URL) and fetch this URL again. Unknown or incompatible values fall back to the recipe default, so check the Configuration line.`,
+    staticSiteUrl
+      ? "Use the interactive page to change the selection and export its commands as Markdown or JSON."
+      : "Change the query string (the same parameters as the page URL) and fetch this URL again. Unknown or incompatible values fall back to the recipe default, so check the Configuration line.",
     "",
     `- \`hardware\`: ${options.hardware.map((h) => `\`${h}\``).join(", ")}`,
     `- \`variant\`: ${options.variants.map((v) => `\`${v}\``).join(", ")}`,
@@ -366,21 +368,21 @@ export function selectionMarkdown(recipe, resolved, { strategies, taxonomy, urls
       );
     }
   }
-  lines.push(...presetSection(recipe, rendering, strategies, origin));
+  lines.push(...presetSection(recipe, rendering, strategies, origin, Boolean(staticSiteUrl)));
 
   const notes = contextEntries(recipe, resolved, "notes", hardwareProfiles);
   if (notes.length) {
     lines.push("## Notes for this configuration", "");
     for (const n of notes) {
       if (n.title) lines.push(`### ${n.title}`, "");
-      lines.push(pageLinks(n.body.trim(), recipe, origin), "");
+      lines.push(pageLinks(n.body.trim(), recipe, origin, Boolean(staticSiteUrl)), "");
     }
   }
 
   const matching = contextEntries(recipe, resolved, "troubleshooting", hardwareProfiles);
   if (matching.length) {
     lines.push("## Known issues", "");
-    for (const t of matching) lines.push(`### ${t.title}`, "", pageLinks(t.body.trim(), recipe, origin), "");
+    for (const t of matching) lines.push(`### ${t.title}`, "", pageLinks(t.body.trim(), recipe, origin, Boolean(staticSiteUrl)), "");
   }
 
   if (recipe.guide?.trim()) {
@@ -389,7 +391,7 @@ export function selectionMarkdown(recipe, resolved, { strategies, taxonomy, urls
       "",
       "> Background reference. Commands in it are examples and may target another configuration — use the Serve section above.",
       "",
-      pageLinks(demoteHeadings(recipe.guide.trim()), recipe, origin),
+      pageLinks(demoteHeadings(recipe.guide.trim()), recipe, origin, Boolean(staticSiteUrl)),
       "",
     );
   }

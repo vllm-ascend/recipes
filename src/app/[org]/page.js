@@ -4,6 +4,7 @@ import { getAllRecipes, getRecipesByOrg } from "@/lib/recipes";
 import { getProviderLogo, getProviderLogoClass, getProviderDisplayName } from "@/lib/providers";
 import { primaryRecipeTask, recipeHref } from "@/lib/recipe-utils";
 import { siteUrl } from "@/lib/site-url";
+import { isStaticRecipeSite, sitePath } from "@/lib/site-path";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, Cpu } from "lucide-react";
 import { TASK_ICON, TASK_LABEL } from "@/components/recipes/task-icons";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }) {
   const displayName = getProviderDisplayName(org);
   const count = getRecipesByOrg(org).length;
   const description = `vLLM serve recipes for ${displayName} models — ${count} recipe${count === 1 ? "" : "s"} with hardware-tuned commands.`;
-  const ogUrl = `/og?title=${encodeURIComponent(displayName)}&subtitle=${encodeURIComponent(
+  const ogUrl = isStaticRecipeSite ? sitePath("/vLLM-Full-Logo.png") : `/og?title=${encodeURIComponent(displayName)}&subtitle=${encodeURIComponent(
     `${count} recipe${count === 1 ? "" : "s"}`
   )}&path=${encodeURIComponent(`/${org}`)}`;
   // Page <title> "{displayName} on vLLM" + layout template " | vLLM Recipes"

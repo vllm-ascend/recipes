@@ -6,6 +6,7 @@ import { THEME_SCRIPT } from "@/lib/theme";
 import { SearchBox } from "@/components/recipes/SearchBox";
 import { PreviewBanner } from "@/components/PreviewBanner";
 import { siteUrl } from "@/lib/site-url";
+import { isStaticRecipeSite, sitePath } from "@/lib/site-path";
 import {
   buildOrganizationLd,
   buildWebSiteLd,
@@ -25,7 +26,9 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const defaultOgUrl = `/og?title=${encodeURIComponent("vLLM Recipes")}&subtitle=${encodeURIComponent("Deploy any model on any hardware")}`;
+const defaultOgUrl = isStaticRecipeSite
+  ? sitePath("/vLLM-Full-Logo.png")
+  : `/og?title=${encodeURIComponent("vLLM Recipes")}&subtitle=${encodeURIComponent("Deploy any model on any hardware")}`;
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
@@ -136,7 +139,7 @@ export default async function RootLayout({ children }) {
             <a href="https://docs.vllm.ai" className="hover:text-foreground transition-colors">Documentation</a>
             <a href="https://vllm.ai/#compatibility" className="hover:text-foreground transition-colors">Supported Models & Hardware</a>
             <a href="https://vllm.ai/#quick-start" className="hover:text-foreground transition-colors">Install vLLM</a>
-            <a href="/api" className="hover:text-foreground transition-colors">JSON API</a>
+            <Link href="/api" className="hover:text-foreground transition-colors">JSON API</Link>
           </div>
         </footer>
         <Analytics />

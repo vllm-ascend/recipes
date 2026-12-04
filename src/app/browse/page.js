@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { getAllRecipes } from "@/lib/recipes";
 import { loadTaxonomy } from "@/lib/taxonomy";
 import { isHardwareSupported, variantRunsOnHardware } from "@/lib/command-synthesis";
@@ -100,9 +101,9 @@ export default function BrowsePage() {
               .sort((a, b) => a.hf_id.localeCompare(b.hf_id))
               .map((r) => (
                 <li key={r.hf_id} className="mb-1 break-inside-avoid">
-                  <a href={`/${r.hf_org}/${r.hf_repo}`} className="text-vllm-blue hover:underline">
+                  <Link href={`/${r.hf_org}/${r.hf_repo}`} className="text-vllm-blue hover:underline">
                     {r.hf_id}
-                  </a>
+                  </Link>
                 </li>
               ))}
           </ul>

@@ -6,6 +6,7 @@
 // any other configuration's command can be read.
 
 import { envToExports } from "@/lib/env-format";
+import { isStaticRecipeSite, sitePath } from "@/lib/site-path";
 
 function primaryCommand(r) {
   if (!r) return null;
@@ -29,9 +30,12 @@ export function CommandFallback({ hfId, summary, rendering }) {
         </pre>
       )}
       <p className="px-4 pb-3 text-xs text-muted-foreground">
-        The interactive builder loads with JavaScript. Append <code className="font-mono">.md</code> to this
-        page&apos;s URL, query string included, for any configuration&apos;s command as Markdown — e.g.{" "}
-        <a className="underline" href={`/${hfId}.md`}>/{hfId}.md</a>.
+        The interactive builder loads with JavaScript.{" "}
+        {isStaticRecipeSite ? "Download the default configuration as Markdown — " : (
+          <>Append <code className="font-mono">.md</code> to this page&apos;s URL,
+            query string included, for any configuration&apos;s command as Markdown — e.g.{" "}</>
+        )}
+        <a className="underline" href={sitePath(`/${hfId}.md`)}>/{hfId}.md</a>.
       </p>
     </div>
   );
