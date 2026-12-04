@@ -22,6 +22,7 @@
       "path": "recipes",
       "sha": "e4580829dd97eaa587af00172a367cec52e00606",
       "tree_sha": "e69a5af6333d62260a1df913891e65761096830b",
+      "release_context": "v0.34.0rc1 release preparation",
       "resolved_at": "2026-12-03T15:37:57.264Z"
     },
     "vllm-metal": {

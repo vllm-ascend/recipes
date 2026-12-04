@@ -13,6 +13,7 @@
   --color-vllm-blue: #30a2ff;
   --color-vllm-yellow-hover: #e5a315;
   --color-vllm-blue-hover: #2891e6;
+  --color-ascend-red: var(--ascend-red);
 
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -37,6 +38,7 @@
 }
 
 :root {
+  --ascend-red: #c7000b;
   --radius: 0.625rem;
   --code-bg: oklch(0.97 0.005 265);
   --code-fg: oklch(0.25 0.04 265);
@@ -75,6 +77,7 @@
 }
 
 .dark {
+  --ascend-red: #ff7481;
   /* Warmer, slightly lighter code palette — avoid pure-black command block.
      Command < code-block < code (inline) ≤ card, for a subtle depth ladder
      against --background oklch(0.129 ...) without any slab reading as black. */

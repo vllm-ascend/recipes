@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 25
     env:
       SNAPSHOT_VERSION: '9.99.0'
+      SNAPSHOT_REF: 'refs/tags/recipe-pages/9.99.0-r1'
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -31,7 +32,7 @@ jobs:
       - name: Checkout the versioned Recipe source
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
-          ref: refs/tags/recipe-pages/${{ env.SNAPSHOT_VERSION }}
+          ref: ${{ env.SNAPSHOT_REF }}
           path: snapshot-source
       - name: Export the versioned Recipe site
         working-directory: snapshot-source
@@ -49,6 +50,8 @@ jobs:
             test -s "$site/Qwen/Qwen3.8-27B/index.html"
             test -s "$site/Qwen/Qwen3.8-27B.md"
             test -s "$site/Qwen/Qwen3.8-27B/presets/ascend_910b_python.json"
+            grep -Fq '>ascend-recipe</h1>' "$site/index.html"
+            grep -Fq 'github.com/vllm-project/vllm-ascend/commit/' "$site/index.html"
           done
           cmp snapshot-source/sources.lock.json "$snapshot/sources.lock.json"
           grep -Fq "/recipes/$SNAPSHOT_VERSION/_next/" "$snapshot/index.html"

@@ -6,6 +6,7 @@ import { selectionMarkdown, selectionUrls } from "../src/lib/recipe-markdown.js"
 import { resolveSelection } from "../src/lib/recipe-render.js";
 import { loadStrategies } from "../src/lib/strategies.js";
 import { loadTaxonomy } from "../src/lib/taxonomy.js";
+import { isRemote, loadLock, loadOverrides, loadSources } from "./lib/content-sources.mjs";
 
 const require = createRequire(import.meta.url);
 const run = (script, env = process.env) => execFileSync(process.execPath, [script], { stdio: "inherit", env });
@@ -18,6 +19,12 @@ run("scripts/build-recipes-api.mjs", { ...process.env, NEXT_PUBLIC_RECIPES_BASE_
 run("scripts/fetch-provider-logos.mjs");
 run("scripts/fetch-hf-dates.mjs");
 
+const { channels, defaultChannel } = loadSources();
+const channel = process.env.RECIPES_CHANNEL || defaultChannel;
+const ascend = channels[channel]["vllm-ascend"];
+const ascendSource = ascend && isRemote(ascend, "vllm-ascend", loadOverrides())
+  ? loadLock()[channel]?.["vllm-ascend"]
+  : null;
 const strategies = loadStrategies();
 const taxonomy = loadTaxonomy();
 for (const recipe of getAllRecipes()) {
@@ -42,6 +49,7 @@ try {
     env: {
       ...process.env,
       RECIPES_STATIC_EXPORT: "1",
+      RECIPES_ASCEND_SOURCE: JSON.stringify(ascendSource ?? null),
       NEXT_PUBLIC_RECIPES_BASE_PATH: basePath,
       NEXT_PUBLIC_SITE_URL: siteUrl,
     },

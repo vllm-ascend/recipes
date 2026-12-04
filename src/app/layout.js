@@ -1,12 +1,13 @@
 import { Inter, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import { Analytics } from "@vercel/analytics/next";
+import { Cpu } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { SearchBox } from "@/components/recipes/SearchBox";
 import { PreviewBanner } from "@/components/PreviewBanner";
 import { siteUrl } from "@/lib/site-url";
-import { isStaticRecipeSite, sitePath } from "@/lib/site-path";
+import { isStaticRecipeSite, recipeSiteName, sitePath } from "@/lib/site-path";
 import {
   buildOrganizationLd,
   buildWebSiteLd,
@@ -33,8 +34,8 @@ const defaultOgUrl = isStaticRecipeSite
 export const metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "vLLM Recipes",
-    template: "%s | vLLM Recipes",
+    default: recipeSiteName,
+    template: `%s | ${recipeSiteName}`,
   },
   description: "Deploy any model on any hardware with vLLM. Interactive command builder for model serving.",
   icons: {
@@ -44,8 +45,8 @@ export const metadata = {
     type: "website",
     locale: "en_US",
     url: siteUrl,
-    siteName: "vLLM Recipes",
-    title: "vLLM Recipes",
+    siteName: recipeSiteName,
+    title: recipeSiteName,
     description: "Deploy any model on any hardware with vLLM. Interactive command builder for model serving.",
     images: [{ url: defaultOgUrl, width: 1200, height: 630, alt: "vLLM Recipes" }],
   },
@@ -53,7 +54,7 @@ export const metadata = {
     card: "summary_large_image",
     site: "@vllm_project",
     creator: "@vllm_project",
-    title: "vLLM Recipes",
+    title: recipeSiteName,
     description: "Deploy any model on any hardware with vLLM.",
     images: [defaultOgUrl],
   },
@@ -89,24 +90,35 @@ export default async function RootLayout({ children }) {
         <header className="border-b border-border bg-background/95 backdrop-blur-sm sticky top-0 z-30">
           <div className="max-w-[1480px] mx-auto px-4 sm:px-6 h-16 flex items-center gap-3 sm:gap-4">
             <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity group shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://docs.vllm.ai/en/latest/assets/logos/vllm-logo-text-light.png"
-                alt="vLLM"
-                width={96}
-                height={36}
-                className="h-8 w-auto dark:hidden"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://docs.vllm.ai/en/latest/assets/logos/vllm-logo-text-dark.png"
-                alt="vLLM"
-                width={96}
-                height={36}
-                className="h-8 w-auto hidden dark:block"
-              />
-              <span className="text-muted-foreground/50 font-light text-xl leading-none">/</span>
-              <span className="font-semibold text-base group-hover:text-vllm-blue transition-colors">Recipes</span>
+              {isStaticRecipeSite ? (
+                <>
+                  <span className="rounded-md bg-ascend-red/10 p-1.5 text-ascend-red">
+                    <Cpu size={20} aria-hidden="true" />
+                  </span>
+                  <span className="text-base font-semibold tracking-tight">{recipeSiteName}</span>
+                </>
+              ) : (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="https://docs.vllm.ai/en/latest/assets/logos/vllm-logo-text-light.png"
+                    alt="vLLM"
+                    width={96}
+                    height={36}
+                    className="h-8 w-auto dark:hidden"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="https://docs.vllm.ai/en/latest/assets/logos/vllm-logo-text-dark.png"
+                    alt="vLLM"
+                    width={96}
+                    height={36}
+                    className="h-8 w-auto hidden dark:block"
+                  />
+                  <span className="text-muted-foreground/50 font-light text-xl leading-none">/</span>
+                  <span className="font-semibold text-base group-hover:text-vllm-blue transition-colors">Recipes</span>
+                </>
+              )}
             </Link>
 
             {/* Search — flex-1 so it expands to fill available space */}
