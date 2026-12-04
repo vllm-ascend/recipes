@@ -25,6 +25,7 @@ import fs from "fs";
 import path from "path";
 import yaml from "js-yaml";
 import Ajv from "ajv";
+import { sitePath } from "../src/lib/site-path.js";
 import { buildRecipeSchema } from "../src/lib/recipe-schema.js";
 import { BASELINE, effectivePreset, presetImage, presetPoints, presetSelect, resolvePresetKey, validatePresets, withPreset } from "../src/lib/recipe-presets.js";
 import { hasExternalModelReference, hasManualModelScopeEnv } from "../src/lib/checkpoint-link.js";
@@ -612,13 +613,13 @@ function renderAndWriteVariant(recipe, variantKey, altBaseHfId, strategies, taxo
     for (const [s, rendered] of Object.entries(alternatives)) {
       const altPath = `${stratDir}/${s}.json`;
       writeJson(altPath, rendered);
-      altLinks[s] = `/${altPath}`;
+      altLinks[s] = sitePath(`/${altPath}`);
     }
     if (Object.keys(altLinks).length) recommended.alternatives = altLinks;
 
     const hwPath = `${altBaseHfId}/hw/${hwId}.json`;
     writeJson(hwPath, recommended);
-    byHardware[hwId] = `/${hwPath}`;
+    byHardware[hwId] = sitePath(`/${hwPath}`);
   }
 
   // Parent's recommended_command = default-hw rendering + by_hardware index.
@@ -679,7 +680,7 @@ function writePresetRenderings(recipe, hfId, strategies, taxonomy) {
       ...(points.length ? { default_point: (points.find((x) => x.default) || points[0]).key } : {}),
       points: out,
     });
-    written[key] = `/${rel}`;
+    written[key] = sitePath(`/${rel}`);
   }
   return written;
 }
@@ -763,7 +764,7 @@ for (const file of findYamlFiles(modelsDir)) {
   // Annotate parent variants with `json:` pointers so consumers can navigate.
   if (r.variants) {
     for (const { variantKey, variantModelId } of promotedRenderings) {
-      r.variants[variantKey] = { ...r.variants[variantKey], json: `/${variantModelId}.json` };
+      r.variants[variantKey] = { ...r.variants[variantKey], json: sitePath(`/${variantModelId}.json`) };
     }
   }
 
@@ -863,15 +864,15 @@ const index = [
     hf_id: r.hf_id,
     title: r.meta.title,
     provider: r.meta.provider,
-    url: `/${r.hf_id}`,
-    json: `/${r.hf_id}.json`,
+    url: sitePath(`/${r.hf_id}`),
+    json: sitePath(`/${r.hf_id}.json`),
   })),
   ...promotedIndexEntries.map((e) => ({
     hf_id: e.hf_id,
     title: e.title,
     provider: e.provider,
-    url: `/${e.derived_from}`,  // site route — variant lives under the parent page
-    json: `/${e.hf_id}.json`,
+    url: sitePath(`/${e.derived_from}`),  // site route — variant lives under the parent page
+    json: sitePath(`/${e.hf_id}.json`),
     derived_from: e.derived_from,
   })),
 ];

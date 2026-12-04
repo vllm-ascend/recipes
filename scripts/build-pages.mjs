@@ -9,11 +9,12 @@ import { loadTaxonomy } from "../src/lib/taxonomy.js";
 
 const require = createRequire(import.meta.url);
 const run = (script, env = process.env) => execFileSync(process.execPath, [script], { stdio: "inherit", env });
-const basePath = process.env.NEXT_PUBLIC_RECIPES_BASE_PATH || "/recipes";
+const version = process.env.RECIPES_PAGES_VERSION;
+const basePath = process.env.NEXT_PUBLIC_RECIPES_BASE_PATH || (version ? `/recipes/${version}` : "/recipes");
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://vllm-ascend.github.io" + basePath;
 
 run("scripts/sync-sources.mjs");
-run("scripts/build-recipes-api.mjs");
+run("scripts/build-recipes-api.mjs", { ...process.env, NEXT_PUBLIC_RECIPES_BASE_PATH: basePath });
 run("scripts/fetch-provider-logos.mjs");
 run("scripts/fetch-hf-dates.mjs");
 
@@ -52,4 +53,5 @@ try {
 writeFileSync("out/.nojekyll", "");
 copyFileSync("sources.lock.json", "out/sources.lock.json");
 const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-writeFileSync("out/snapshot.json", JSON.stringify({ renderer_commit: commit, sources: "sources.lock.json" }, null, 2) + "\n");
+const snapshot = { ...(version && { version }), renderer_commit: commit, sources: "sources.lock.json" };
+writeFileSync("out/snapshot.json", JSON.stringify(snapshot, null, 2) + "\n");
