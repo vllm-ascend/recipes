@@ -26,6 +26,7 @@ import path from "path";
 import yaml from "js-yaml";
 import Ajv from "ajv";
 import { sitePath } from "../src/lib/site-path.js";
+import { defaultVariantKey } from "../src/lib/recipe-utils.js";
 import { buildRecipeSchema } from "../src/lib/recipe-schema.js";
 import { BASELINE, effectivePreset, presetImage, presetPoints, presetSelect, resolvePresetKey, validatePresets, withPreset } from "../src/lib/recipe-presets.js";
 import { hasExternalModelReference, hasManualModelScopeEnv } from "../src/lib/checkpoint-link.js";
@@ -59,7 +60,7 @@ import {
   kvOffloadOptionErrors,
 } from "../src/lib/command-synthesis.js";
 import { contentChannel, contentDir, loadProvenance } from "../src/lib/content-root.js";
-import { buildVariantRendering, defaultFeaturesFor, pickPdNodes, renderCommand, synthesizeInstall } from "../src/lib/recipe-render.js";
+import { buildVariantRendering, defaultFeaturesFor, pickPdNodes, renderCommand, resolveSelection, synthesizeInstall } from "../src/lib/recipe-render.js";
 import { assembleChannel } from "./assemble-content.mjs";
 import { loadOverrides } from "./lib/content-sources.mjs";
 
@@ -76,6 +77,7 @@ if (!process.env.RECIPES_CONTENT_DIR) {
   assembleChannel(contentChannel(), { overrides: loadOverrides() });
 }
 const CONTENT = contentDir();
+const ascendView = process.env.RECIPES_PAGES_VIEW === "ascend";
 const provenance = loadProvenance();
 
 // Report a recipe by the path in its source repo, not its .content/ alias.
@@ -473,7 +475,9 @@ writeJson("kv_store.json", kvStoreDeployments);
 const kvOffloadErrors = kvOffloadOptionErrors(taxonomy, strategies);
 if (kvOffloadErrors.length) throw new Error(`Invalid kv_offload options in taxonomy.yaml:\n  - ${kvOffloadErrors.join("\n  - ")}`);
 
-const recipeSchema = buildRecipeSchema({ taxonomy, strategies });
+const recipeSchema = buildRecipeSchema({
+  taxonomy, strategies, requireDefaultVariant: !ascendView,
+});
 writeJson("recipe.schema.json", recipeSchema);
 const validateRecipe = new Ajv({ allErrors: true, strict: false }).compile(recipeSchema);
 
@@ -599,6 +603,10 @@ function renderAndWriteVariant(recipe, variantKey, altBaseHfId, strategies, taxo
   const renderedByHw = {};
   for (const hwId of hwIds) {
     const built = buildVariantRendering(recipe, variantKey, hwId, strategies, taxonomy, isParentEndpoint);
+    if (built && ascendView && isParentEndpoint) {
+      const { rendering, selection } = resolveSelection(recipe, new URLSearchParams({ hardware: hwId }), strategies, taxonomy);
+      if (rendering && selection.hardware === hwId) built.recommended = rendering;
+    }
     if (built) renderedByHw[hwId] = built;
   }
   if (!renderedByHw[defaultHw]) return null;
@@ -724,8 +732,15 @@ for (const file of findYamlFiles(modelsDir)) {
   // have to reimplement command-synthesis. Mirrors the website's default
   // selections.
   const parentHfId = `${hfOrg}/${hfRepo}`;
-  const defaultRecommended = renderAndWriteVariant(r, "default", parentHfId, strategies, taxonomy);
-  if (defaultRecommended) r.recommended_command = defaultRecommended;
+  const defaultRecommended = renderAndWriteVariant(r, defaultVariantKey(r), parentHfId, strategies, taxonomy);
+  if (ascendView) {
+    const { rendering } = resolveSelection(r, new URLSearchParams(), strategies, taxonomy);
+    if (!rendering) throw new Error(`Missing an Ascend default command for ${parentHfId}`);
+    const { alternatives, by_hardware } = defaultRecommended || {};
+    r.recommended_command = { ...rendering, alternatives, by_hardware };
+  } else if (defaultRecommended) {
+    r.recommended_command = defaultRecommended;
+  }
   // Each preset at each point, written into the subtree rebuilt above, with a
   // `json:` pointer on the recipe's own preset entry.
   for (const [key, link] of Object.entries(writePresetRenderings(r, parentHfId, strategies, taxonomy))) {

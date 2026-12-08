@@ -11,6 +11,7 @@ import { HuggingFaceIcon, ModelScopeIcon } from "@/components/icons/PlatformLogo
 import { hubPipInstall, maxVersion, resolveInstall, nvidiaNightlyPipInstall, isFeatureAllowedForVariant, restoreVariantDefaults, FEATURE_MUTEX, hardwareInstall, hwPipOverride, multiNodeFloor, resolveCommand, recommendStrategy, isPrecisionCompatible, isHardwareSupported, isVariantHardwareSupported, fitsSingleNode, isHardwareScalable, isKvStoreBrandSupported, variantRunsOnHardware, variantVramMinimumGb, pickFittingVariant, pickLinkedVariant, pickDefaultHardware, resolveSingleNodeTp, lastIntFlag, computeDockerMeta, dockerMetaForDevices, cu129DockerImage, LAST_CU129_RELEASE, buildDockerRun, resolveOmniCommand, pdPoolModes, pdPcpDeployment, pdPoolDefaultNodes, pdRoleParallelism, defaultModeFor, isModeSupported, isModeAllowedForVariant, resolveModeKey, isFeatureAllowedForStrategy, isFeatureSupportedOnHardware, isKvOffloadAllowedForStrategy, isKvOffloadSupportedForRecipe, isKvOffloadBrandSupported, isKvOffloadInstallable, isPipInstallAvailable, kvOffloadInstallSteps, resolveKvOffloadOption, strategyAllowsKvOffload, MAX_NODES, nodesForStrategy, isStrategyReachable, isStrategySupportedOnHardware, effectiveCompatibleStrategies, needsMultiNode, multiNodeUnavailable, resolveFrontend, isFrontendSupported, isDynamoSupportedOnHardware, smgUnsupportedReason, pdConnectorUnavailableReason, ascendPdUnavailableReason } from "@/lib/command-synthesis";
 import { envToExports } from "@/lib/env-format";
 import { resolveOmniTasks, resolveOmniTaskForHardware } from "@/lib/omni-tasks";
+import { defaultVariantKey } from "@/lib/recipe-utils";
 import { effectivePreset, matchingPresets, presetPoints, presetSelect, resolvePresetKey, withPreset } from "@/lib/recipe-presets";
 import { selectPdDecode } from "@/lib/pd-decode-selection";
 import ShellCode from "@/components/recipes/ShellCode";
@@ -365,8 +366,9 @@ export function CommandBuilder({ recipe, strategies, taxonomy, contextNotes = []
   // Smart default hardware: picks a profile compatible with the URL's variant
   // (respecting both VRAM and precision constraints — e.g., NVFP4 → B200).
   const defaultHw = useMemo(() => {
-    const urlVariant = searchParams.get("variant") || "default";
-    const v = recipe.variants?.[urlVariant] || recipe.variants?.default || {};
+    const baseline = defaultVariantKey(recipe);
+    const urlVariant = searchParams.get("variant") || baseline;
+    const v = recipe.variants?.[urlVariant] || recipe.variants?.[baseline] || {};
     return pickDefaultHardware(taxonomy.hardware_profiles, v, recipe);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipe, taxonomy]);
@@ -1524,7 +1526,7 @@ export function CommandBuilder({ recipe, strategies, taxonomy, contextNotes = []
     let activeVariant = currentVariant;
     // Folded into the single syncUrl below to avoid losing other query params.
     let variantUpdate;
-    const linkedVariant = !variantChosen.current && !searchParams.get("variant") && variant === "default"
+    const linkedVariant = !variantChosen.current && !searchParams.get("variant") && variant === defaultVariantKey(recipe)
       ? pickLinkedVariant(recipe, null, id, taxonomy.hardware_profiles)
       : null;
     const needsFallback = !variantRunsOnHardware(newProfile, currentVariant, id);

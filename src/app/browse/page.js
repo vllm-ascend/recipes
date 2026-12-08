@@ -4,7 +4,7 @@ import { getAllRecipes } from "@/lib/recipes";
 import { loadTaxonomy } from "@/lib/taxonomy";
 import { isHardwareSupported, variantRunsOnHardware } from "@/lib/command-synthesis";
 import { BrowseList } from "@/components/recipes/BrowseList";
-import { omniOutputs } from "@/lib/recipe-utils";
+import { defaultVariantKey, omniOutputs } from "@/lib/recipe-utils";
 
 export const metadata = {
   title: "Browse all recipes",
@@ -12,13 +12,14 @@ export const metadata = {
 };
 
 export default function BrowsePage() {
+  const ascendView = process.env.RECIPES_PAGES_VIEW === "ascend";
   const recipes = getAllRecipes();
   const hardwareProfiles = Object.entries(loadTaxonomy().hardware_profiles);
   // Slim payload — drop the heavy `guide` markdown before sending to the
   // client, same shape the search box uses but with the fields BrowseList
   // needs for filtering and display.
   const slim = recipes.map((r) => {
-    const v = r.variants?.default || {};
+    const v = r.variants?.[defaultVariantKey(r)] || {};
     const variants = Object.entries(r.variants || {})
       .filter(([, variant]) => variant?.precision)
       .map(([key, variant]) => ({
@@ -69,7 +70,7 @@ export default function BrowsePage() {
   return (
     <main className="max-w-[1480px] mx-auto px-4 sm:px-6 py-8">
       <header className="mb-5">
-        <h1 className="text-xl font-semibold tracking-tight">Browse all recipes</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{ascendView ? "Browse Ascend recipes" : "Browse all recipes"}</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Filter {slim.length} recipes by task, architecture, size, precision, and hardware.
         </p>
@@ -77,6 +78,7 @@ export default function BrowsePage() {
       <Suspense fallback={<div className="text-sm text-muted-foreground py-8">Loading...</div>}>
         <BrowseList
           recipes={slim}
+          ascendView={ascendView}
           hardwareOptions={hardwareProfiles.map(([id, profile]) => ({
             id,
             brand: profile.brand,

@@ -5,6 +5,10 @@
 // Prefer specialized capabilities over text, regardless of YAML tag order.
 const PRIMARY_TASK_PRIORITY = ["omni", "embedding", "multimodal", "text"];
 
+export function defaultVariantKey(recipe) {
+  return recipe.meta?.default_variant?.default || "default";
+}
+
 export function primaryRecipeTask(recipe) {
   const tasks = recipe.meta?.tasks || [];
   return PRIMARY_TASK_PRIORITY.find((task) => tasks.includes(task)) || tasks[0] || "other";
@@ -77,7 +81,7 @@ export function toCardEntry(r) {
       active_parameters: r.model?.active_parameters,
       context_length: r.model?.context_length,
     },
-    variants: { default: { precision: r.variants?.default?.precision } },
+    variants: { default: { precision: r.variants?.[defaultVariantKey(r)]?.precision } },
     omni_outputs: omniOutputs(r),
   };
 }

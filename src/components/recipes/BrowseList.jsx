@@ -96,8 +96,9 @@ function matchingVariant(recipe, precision, hardware) {
   return matches.find((variant) => variant.key === "default") || matches[0];
 }
 
-export function BrowseList({ recipes, hardwareOptions }) {
+export function BrowseList({ recipes, hardwareOptions, ascendView }) {
   const searchParams = useSearchParams();
+  const unavailable = ascendView && searchParams.get("unavailable");
   const hardwareById = useMemo(
     () => Object.fromEntries(hardwareOptions.map((option) => [option.id, option])),
     [hardwareOptions],
@@ -486,6 +487,11 @@ export function BrowseList({ recipes, hardwareOptions }) {
       </div>
       )}
 
+      {unavailable && (
+        <p className="mb-4 rounded-lg border border-border px-4 py-3 text-sm text-muted-foreground" role="status">
+          <strong className="text-foreground">{unavailable}</strong> has no Ascend recipe in this snapshot.
+        </p>
+      )}
       {/* List */}
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">

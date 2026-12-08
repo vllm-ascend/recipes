@@ -10,8 +10,9 @@
  *      own choice independently.
  */
 
-const KEY = "vllm-recipes-prefs";
-const RECIPE_STATE_KEY = "vllm-recipes-recipe-state";
+const suffix = process.env.NEXT_PUBLIC_RECIPES_VIEW === "ascend" ? "-ascend" : "";
+const KEY = "vllm-recipes-prefs" + suffix;
+const RECIPE_STATE_KEY = "vllm-recipes-recipe-state" + suffix;
 
 export function loadPreferences() {
   if (typeof window === "undefined") return {};

@@ -1,5 +1,6 @@
 import { applyPresetArgOps, effectivePreset, toggleOwnedFlags, matchingPresets, presetImage, presetPoints, resolvePresetKey, withPreset } from "./recipe-presets.js";
 import { isEnvPassthrough } from "./env-format.js";
+import { defaultVariantKey } from "./recipe-utils.js";
 
 /**
  * Core command synthesis: Recipe + Variant + Strategy + Hardware + Features → vllm serve command.
@@ -1117,7 +1118,7 @@ export function pickFittingVariant(recipe, hwProfile, hwId = null) {
 // Hardware links honor author recommendations and retain a runnable default.
 // Explicit checkpoint URLs retain their requested identity.
 export function pickLinkedVariant(recipe, requestedVariant, hwId, profiles) {
-  const key = recipe.variants?.[requestedVariant] ? requestedVariant : "default";
+  const key = recipe.variants?.[requestedVariant] ? requestedVariant : defaultVariantKey(recipe);
   const profile = profiles?.[hwId];
   if (requestedVariant || !profile
     || (profile.restricted && !(hwId in (recipe.meta?.hardware || {})))
@@ -1128,10 +1129,10 @@ export function pickLinkedVariant(recipe, requestedVariant, hwId, profiles) {
   if (preferred && recipe.variants?.[preferred]
     && variantRunsOnHardware(profile, recipe.variants[preferred], hwId)) return preferred;
 
-  const current = recipe.variants?.[key] || {};
-  if (variantRunsOnHardware(profile, current, hwId)) return key;
+  const current = recipe.variants?.[key];
+  if (current && variantRunsOnHardware(profile, current, hwId)) return key;
   // When the default cannot run, prefer an exact hardware match.
-  if (!current.supported_hardware?.includes(hwId)) {
+  if (!current?.supported_hardware?.includes(hwId)) {
     const exact = Object.entries(recipe.variants || {}).find(([, candidate]) =>
       candidate.supported_hardware?.includes(hwId)
       && variantRunsOnHardware(profile, candidate, hwId));

@@ -82,6 +82,10 @@ export default process.env.RECIPES_STATIC_EXPORT === "1"
       trailingSlash: true,
       basePath: process.env.NEXT_PUBLIC_RECIPES_BASE_PATH || "",
       images: nextConfig.images,
-      env: { ...nextConfig.env, NEXT_PUBLIC_RECIPES_STATIC: "1" },
+      env: {
+        ...nextConfig.env,
+        NEXT_PUBLIC_RECIPES_STATIC: "1",
+        NEXT_PUBLIC_RECIPES_VIEW: process.env.RECIPES_PAGES_VIEW || "all",
+      },
     }
   : nextConfig;

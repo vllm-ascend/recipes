@@ -34,7 +34,7 @@ function keyed(keys, value, description) {
   return { type: "object", ...(description ? { description } : {}), propertyNames: keys, additionalProperties: value };
 }
 
-export function buildRecipeSchema({ taxonomy, strategies }) {
+export function buildRecipeSchema({ taxonomy, strategies, requireDefaultVariant = true }) {
   const profiles = taxonomy?.hardware_profiles || {};
   const profileIds = Object.keys(profiles);
   const generations = [...new Set(Object.values(profiles).map((p) => p.generation).filter(Boolean))];
@@ -283,7 +283,11 @@ export function buildRecipeSchema({ taxonomy, strategies }) {
       features: { type: "object", additionalProperties: feature },
       opt_in_features: strings,
       hardware_opt_in_features: keyed(gpuId, strings),         // looked up by exact profile id
-      variants: { type: "object", required: ["default"], additionalProperties: variant },
+      variants: {
+        type: "object",
+        ...(requireDefaultVariant ? { required: ["default"] } : { minProperties: 1 }),
+        additionalProperties: variant,
+      },
       compatible_strategies: { type: "array", items: strategyId },
       decode_context_parallel: obj({
         sizes: { anyOf: [dcpSizes, keyed(hwKey, dcpSizes)] },
