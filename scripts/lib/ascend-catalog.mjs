@@ -15,7 +15,7 @@ function omniMemory(task, hardware) {
   return resolveOmniTaskForHardware(task, hardware).vramMinimumGb;
 }
 
-export function ascendVariants(recipe, taxonomy) {
+function ascendVariants(recipe, taxonomy) {
   const tasks = resolveOmniTasks(recipe);
   const declared = Object.entries(recipe.meta?.hardware || {}).filter(([id, status]) =>
     taxonomy.hardware_profiles[id]?.brand === brand && ["supported", "verified"].includes(status)
@@ -150,13 +150,9 @@ export function projectAscendRecipe(recipe, taxonomy, guideSections) {
 }
 
 export function writeAscendCatalog({ input, output, recipes, taxonomy, overlayDir }) {
-  const index = {};
-  for (const recipe of recipes) {
-    const variants = ascendVariants(recipe, taxonomy);
-    if (Object.keys(variants).length) index[recipe.hf_id] = variants;
-  }
-  if (!output) return { index, recipes, taxonomy };
-  if (!Object.keys(index).length) throw new Error("No explicitly supported Ascend recipes in this snapshot");
+  const included = new Set(recipes.filter((recipe) => Object.keys(ascendVariants(recipe, taxonomy)).length)
+    .map((recipe) => recipe.hf_id));
+  if (!included.size) throw new Error("No explicitly supported Ascend recipes in this snapshot");
 
   const manifest = JSON.parse(readFileSync(path.join(input, "provenance.json"), "utf8"));
   const profiles = keepEntries(taxonomy.hardware_profiles, ([, profile]) => profile.brand === brand);
@@ -169,7 +165,7 @@ export function writeAscendCatalog({ input, output, recipes, taxonomy, overlayDi
     if (existsSync(src)) cpSync(src, path.join(output, entry), { recursive: true, dereference: true });
   }
   for (const recipe of recipes) {
-    if (!index[recipe.hf_id]) continue;
+    if (!included.has(recipe.hf_id)) continue;
     const { hf_id: id, hf_org, hf_repo, hf_released, source, ...raw } = recipe;
     const file = path.join(overlayDir, "overlays", id + ".yaml");
     const guide = source?.source === "vllm-ascend" ? [raw.guide]
@@ -185,13 +181,13 @@ export function writeAscendCatalog({ input, output, recipes, taxonomy, overlayDi
     const projected = projectAscendRecipe(raw, taxonomy, guide);
     projectedRecipes.push({ ...projected, hf_id: id, hf_org, hf_repo, hf_released, source });
     if (projected.meta.related_recipes) {
-      projected.meta.related_recipes = projected.meta.related_recipes.filter((related) => index[related]);
+      projected.meta.related_recipes = projected.meta.related_recipes.filter((related) => included.has(related));
     }
     const dest = path.join(output, "models", id + ".yaml");
     mkdirSync(path.dirname(dest), { recursive: true });
     writeFileSync(dest, yaml.dump(projected, { lineWidth: -1, noRefs: true }));
   }
-  manifest.recipes = keepEntries(manifest.recipes, ([id]) => Object.hasOwn(index, id));
+  manifest.recipes = keepEntries(manifest.recipes, ([id]) => included.has(id));
   writeFileSync(path.join(output, "provenance.json"), JSON.stringify(manifest));
-  return { index, recipes: projectedRecipes, taxonomy: projectedTaxonomy };
+  return { recipes: projectedRecipes, taxonomy: projectedTaxonomy };
 }

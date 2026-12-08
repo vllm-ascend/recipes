@@ -78,7 +78,6 @@ export default function BrowsePage() {
       <Suspense fallback={<div className="text-sm text-muted-foreground py-8">Loading...</div>}>
         <BrowseList
           recipes={slim}
-          ascendView={ascendView}
           hardwareOptions={hardwareProfiles.map(([id, profile]) => ({
             id,
             brand: profile.brand,

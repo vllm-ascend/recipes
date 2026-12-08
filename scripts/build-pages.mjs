@@ -14,10 +14,7 @@ import { writeAscendCatalog } from "./lib/ascend-catalog.mjs";
 const require = createRequire(import.meta.url);
 const run = (script, env = process.env) => execFileSync(process.execPath, [script], { stdio: "inherit", env });
 const version = process.env.RECIPES_PAGES_VERSION;
-const view = process.env.RECIPES_PAGES_VIEW || "all";
-const ascendView = view === "ascend";
-const catalogPath = version ? `/recipes/${version}` : "/recipes";
-const basePath = process.env.NEXT_PUBLIC_RECIPES_BASE_PATH || (ascendView ? `${catalogPath}/ascend` : catalogPath);
+const basePath = process.env.NEXT_PUBLIC_RECIPES_BASE_PATH || (version ? `/recipes/${version}` : "/recipes");
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://vllm-ascend.github.io" + basePath;
 
 run("scripts/sync-sources.mjs");
@@ -36,36 +33,34 @@ const recipes = getAllRecipes();
 // but leave them outside the route tree for the duration of static export.
 const liveRoutes = ["src/app/api/render/[format]/[org]/[repo]/route.js", "src/app/og/route.js"];
 const moved = [];
-const stage = ascendView ? mkdtempSync(path.resolve(".content", ".ascend-pages-")) : null;
-const originalPublic = stage && path.join(stage, "public");
-const scopedContent = stage && path.join(stage, "content");
+const stage = mkdtempSync(path.resolve(".content", ".ascend-pages-"));
+const originalPublic = path.join(stage, "public");
+const scopedContent = path.join(stage, "content");
 try {
-  const catalog = version || ascendView ? writeAscendCatalog({
+  const catalog = writeAscendCatalog({
     input, recipes, taxonomy,
     output: scopedContent,
-    overlayDir: ascendView ? resolveSourceDir(channel, "vllm-ascend", ascend, lock, overrides).dir : null,
-  }) : { recipes, taxonomy };
+    overlayDir: resolveSourceDir(channel, "vllm-ascend", ascend, lock, overrides).dir,
+  });
 
-  if (stage) {
-    // Next copies every public file. Start the scoped build from tracked assets
-    // so an earlier full export cannot leave unrelated JSON under /ascend.
-    renameSync("public", originalPublic);
-    mkdirSync("public");
-    const assets = execFileSync("git", ["ls-files", "-z", "--", "public"], { encoding: "utf8" }).split("\0").filter(Boolean);
-    for (const asset of assets) {
-      mkdirSync(path.dirname(asset), { recursive: true });
-      copyFileSync(path.join(originalPublic, path.relative("public", asset)), asset);
-    }
-    for (const cache of ["providers", "hf-dates.json"]) {
-      const src = path.join(originalPublic, cache);
-      if (existsSync(src)) cpSync(src, path.join("public", cache), { recursive: true });
-    }
+  // Next copies every public file. Start from tracked assets so a local
+  // full-catalog build cannot leave unrelated JSON in the Ascend export.
+  renameSync("public", originalPublic);
+  mkdirSync("public");
+  const assets = execFileSync("git", ["ls-files", "-z", "--", "public"], { encoding: "utf8" }).split("\0").filter(Boolean);
+  for (const asset of assets) {
+    mkdirSync(path.dirname(asset), { recursive: true });
+    copyFileSync(path.join(originalPublic, path.relative("public", asset)), asset);
+  }
+  for (const cache of ["providers", "hf-dates.json"]) {
+    const src = path.join(originalPublic, cache);
+    if (existsSync(src)) cpSync(src, path.join("public", cache), { recursive: true });
   }
 
   const env = {
     ...process.env,
-    RECIPES_CONTENT_DIR: scopedContent || input,
-    RECIPES_PAGES_VIEW: view,
+    RECIPES_CONTENT_DIR: scopedContent,
+    RECIPES_PAGES_VIEW: "ascend",
     NEXT_PUBLIC_RECIPES_BASE_PATH: basePath,
     NEXT_PUBLIC_SITE_URL: siteUrl,
   };
@@ -76,7 +71,7 @@ try {
   for (const recipe of catalog.recipes) {
     const query = new URLSearchParams();
     const resolved = resolveSelection(recipe, query, strategies, catalog.taxonomy);
-    if (ascendView && (!resolved.rendering || catalog.taxonomy.hardware_profiles[resolved.selection.hardware]?.brand !== "Huawei")) {
+    if (!resolved.rendering || catalog.taxonomy.hardware_profiles[resolved.selection.hardware]?.brand !== "Huawei") {
       throw new Error(`The default configuration for ${recipe.hf_id} does not render for Ascend`);
     }
     const urls = selectionUrls(siteUrl, recipe.hf_id, query, resolved.selection.hardware);
@@ -94,22 +89,19 @@ try {
       ...env,
       RECIPES_STATIC_EXPORT: "1",
       RECIPES_ASCEND_SOURCE: JSON.stringify(ascendSource ?? null),
-      RECIPES_PAGES_CATALOG: version ? JSON.stringify({ view, catalogPath, index: catalog.index }) : "",
     },
   });
 } finally {
   for (const [route, disabled] of moved.reverse()) renameSync(disabled, route);
-  if (stage) {
-    if (existsSync(originalPublic)) {
-      rmSync("public", { recursive: true, force: true });
-      renameSync(originalPublic, "public");
-    }
-    rmSync(stage, { recursive: true, force: true });
+  if (existsSync(originalPublic)) {
+    rmSync("public", { recursive: true, force: true });
+    renameSync(originalPublic, "public");
   }
+  rmSync(stage, { recursive: true, force: true });
 }
 
 writeFileSync("out/.nojekyll", "");
 copyFileSync("sources.lock.json", "out/sources.lock.json");
 const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-const snapshot = { ...(version && { version, view }), renderer_commit: commit, sources: "sources.lock.json" };
+const snapshot = { ...(version && { version }), view: "ascend", renderer_commit: commit, sources: "sources.lock.json" };
 writeFileSync("out/snapshot.json", JSON.stringify(snapshot, null, 2) + "\n");

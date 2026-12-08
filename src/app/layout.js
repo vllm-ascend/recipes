@@ -5,7 +5,6 @@ import { Cpu } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { SearchBox } from "@/components/recipes/SearchBox";
-import { CatalogSwitch } from "@/components/recipes/CatalogSwitch";
 import { PreviewBanner } from "@/components/PreviewBanner";
 import { siteUrl } from "@/lib/site-url";
 import { isStaticRecipeSite, recipeSiteName, sitePath } from "@/lib/site-path";
@@ -63,7 +62,6 @@ export const metadata = {
 };
 
 export default async function RootLayout({ children }) {
-  const catalog = JSON.parse(process.env.RECIPES_PAGES_CATALOG || "null");
   // Sitewide JSON-LD graph. Per-page schemas reference these by @id so search
   // engines and AI assistants can stitch the three vLLM properties (vllm.ai,
   // docs.vllm.ai, recipes.vllm.ai) into one Organization-rooted graph.
@@ -128,8 +126,8 @@ export default async function RootLayout({ children }) {
               <SearchBox />
             </div>
 
-            {catalog && <CatalogSwitch catalog={catalog} />}
             <nav className="flex items-center gap-4 text-sm text-muted-foreground shrink-0">
+              {isStaticRecipeSite && <a href="/recipes/" className="hover:text-foreground transition-colors">Versions</a>}
               <Link href="/browse" className="hover:text-foreground transition-colors hidden sm:inline">Browse</Link>
               <a href="https://docs.vllm.ai" className="hover:text-foreground transition-colors hidden sm:inline">Docs</a>
               <a href="https://github.com/vllm-project/recipes" className="hover:text-foreground transition-colors hidden sm:inline">GitHub</a>

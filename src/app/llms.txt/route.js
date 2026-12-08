@@ -11,6 +11,7 @@
 import { getAllRecipes } from "@/lib/recipes";
 import { getProviderDisplayName } from "@/lib/providers";
 import { siteUrl } from "@/lib/site-url";
+import { isStaticRecipeSite } from "@/lib/site-path";
 
 export const dynamic = "force-static";
 
@@ -34,7 +35,9 @@ export async function GET() {
   const corePages = [
     ["Homepage", siteUrl, "Recipe catalogue: pick a model, get a working `vllm serve` command."],
     [`Browse all recipes`, `${siteUrl}/browse`, "Flat alphabetical list of every recipe."],
-    [`API`, `${siteUrl}/api`, "How to fetch any recipe configuration as JSON or Markdown, and the static JSON files."],
+    [`API`, `${siteUrl}/api`, isStaticRecipeSite
+      ? "Static model, hardware, and preset JSON for this snapshot."
+      : "How to fetch any recipe configuration as JSON or Markdown, and the static JSON files."],
     [`All recipes (JSON)`, `${siteUrl}/models.json`, "Machine-readable list of every recipe and its metadata."],
   ];
 
@@ -45,10 +48,19 @@ export async function GET() {
     "",
     "## Agent access",
     "",
-    "Every recipe page URL has a Markdown and a JSON form: add `.md` or `.json` to the path and keep the query string, which carries the configuration (hardware, strategy, variant, features, preset, …).",
-    "",
-    `- ${siteUrl}/${example}.md?hardware=b200 — the command for that configuration, its notes and known issues, and the guide.`,
-    `- ${siteUrl}/${example}.json?hardware=b200 — the same configuration as JSON (\`command\` / \`argv\`, or one command per node).`,
+    ...(isStaticRecipeSite
+      ? [
+          "The snapshot publishes default Markdown and static model, hardware, and preset JSON. Use the interactive model page to export a custom selection.",
+          "",
+          `- ${siteUrl}/${example}.md — the default command and guide.`,
+          `- ${siteUrl}/${example}.json — hardware and preset links for this model.`,
+        ]
+      : [
+          "Every recipe page URL has a Markdown and a JSON form: add `.md` or `.json` to the path and keep the query string, which carries the configuration (hardware, strategy, variant, features, preset, …).",
+          "",
+          `- ${siteUrl}/${example}.md?hardware=b200 — the command for that configuration, its notes and known issues, and the guide.`,
+          `- ${siteUrl}/${example}.json?hardware=b200 — the same configuration as JSON (\`command\` / \`argv\`, or one command per node).`,
+        ]),
     "",
     "The recipe links below point to the Markdown form of each recipe's default configuration.",
     "",
